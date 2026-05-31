@@ -19,6 +19,8 @@ function BookAppointment() {
   const preselectedDoctorId = routerLocation.state?.preselectedDoctorId || "";
 
   const [allDoctors, setAllDoctors] = useState([]);
+  const [doctorsLoading, setDoctorsLoading] = useState(true);
+  const [doctorsFetchError, setDoctorsFetchError] = useState("");
   const [search, setSearch] = useState("");
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [form, setForm] = useState({
@@ -35,7 +37,11 @@ function BookAppointment() {
   useEffect(() => {
     axiosInstance
       .get("/doctors/approved")
-      .then((res) => setAllDoctors(res.data.doctors));
+      .then((res) => setAllDoctors(res.data.doctors))
+      .catch(() =>
+        setDoctorsFetchError("Failed to load doctors. Please refresh."),
+      )
+      .finally(() => setDoctorsLoading(false));
   }, []);
 
   useEffect(() => {
@@ -107,6 +113,16 @@ function BookAppointment() {
           {/* Doctor searchable dropdown */}
           <div>
             <label className={labelClass}>Select doctor</label>
+            {doctorsLoading && (
+              <p className="text-sm text-slate-400 dark:text-green-700 py-2">
+                Loading doctors...
+              </p>
+            )}
+            {doctorsFetchError && (
+              <p className="text-sm text-red-500 dark:text-red-400 py-2">
+                {doctorsFetchError}
+              </p>
+            )}
             <div className="relative" id="doctor-dropdown">
               <div
                 className={`${inputClass} flex items-center justify-between cursor-pointer`}
@@ -218,6 +234,7 @@ function BookAppointment() {
               type="date"
               className={inputClass}
               value={form.date}
+              min={new Date().toISOString().slice(0, 10)}
               onChange={(e) => setForm({ ...form, date: e.target.value })}
               required
             />

@@ -38,16 +38,31 @@ router.post(
       const { doctorId, date, time, location } = req.body;
 
       if (!doctorId || !date || !time || !location) {
-        return res.status(400).json({ success: false, message: "Doctor, date, time, and location are required" });
+        return res.status(400).json({
+          success: false,
+          message: "Doctor, date, time, and location are required",
+        });
       }
 
-      const doctor = await Doctor.findOne({ _id: doctorId, status: "approved" });
+      const doctor = await Doctor.findOne({
+        _id: doctorId,
+        status: "approved",
+      });
       if (!doctor) {
-        return res.status(404).json({ success: false, message: "Doctor not found or not approved" });
+        return res.status(404).json({
+          success: false,
+          message: "Doctor not found or not approved",
+        });
       }
 
-      if (new Date(date) < new Date().setHours(0, 0, 0, 0)) {
-        return res.status(400).json({ success: false, message: "Appointment date cannot be in the past" });
+      const today = new Date().toISOString().slice(0, 10);
+      if (date < today) {
+        return res
+          .status(400)
+          .json({
+            success: false,
+            message: "Appointment date cannot be in the past",
+          });
       }
 
       const existing = await Appointment.findOne({
@@ -58,7 +73,11 @@ router.post(
         status: { $nin: ["rejected", "cancelled"] },
       });
       if (existing) {
-        return res.status(400).json({ success: false, message: "You already have a booking with this doctor at that date and time" });
+        return res.status(400).json({
+          success: false,
+          message:
+            "You already have a booking with this doctor at that date and time",
+        });
       }
 
       const appointment = await Appointment.create({
@@ -82,7 +101,9 @@ router.post(
         },
       });
 
-      res.status(201).json({ success: true, message: "Appointment booked", appointment });
+      res
+        .status(201)
+        .json({ success: true, message: "Appointment booked", appointment });
     } catch (err) {
       next(err);
     }
@@ -122,17 +143,24 @@ router.put("/status/:appointmentId", authMiddleware, async (req, res, next) => {
     const { status } = req.body;
 
     if (!["approved", "rejected"].includes(status)) {
-      return res.status(400).json({ success: false, message: "Invalid status value" });
+      return res
+        .status(400)
+        .json({ success: false, message: "Invalid status value" });
     }
 
     const appointment = await Appointment.findById(req.params.appointmentId);
     if (!appointment) {
-      return res.status(404).json({ success: false, message: "Appointment not found" });
+      return res
+        .status(404)
+        .json({ success: false, message: "Appointment not found" });
     }
 
     const doctor = await Doctor.findOne({ userId: req.user.id });
     if (!doctor || appointment.doctorId.toString() !== doctor._id.toString()) {
-      return res.status(403).json({ success: false, message: "Not authorized to update this appointment" });
+      return res.status(403).json({
+        success: false,
+        message: "Not authorized to update this appointment",
+      });
     }
 
     appointment.status = status;
@@ -140,9 +168,10 @@ router.put("/status/:appointmentId", authMiddleware, async (req, res, next) => {
 
     // Notify the patient
     const doctorUser = await User.findById(req.user.id);
-    const notifMessage = status === "approved"
-      ? `Your appointment on ${appointment.date} at ${appointment.time} has been approved by Dr. ${doctorUser.name}.`
-      : `Your appointment on ${appointment.date} at ${appointment.time} was rejected by Dr. ${doctorUser.name}.`;
+    const notifMessage =
+      status === "approved"
+        ? `Your appointment on ${appointment.date} at ${appointment.time} has been approved by Dr. ${doctorUser.name}.`
+        : `Your appointment on ${appointment.date} at ${appointment.time} was rejected by Dr. ${doctorUser.name}.`;
 
     await User.findByIdAndUpdate(appointment.userId, {
       $push: {
@@ -154,7 +183,9 @@ router.put("/status/:appointmentId", authMiddleware, async (req, res, next) => {
       },
     });
 
-    res.status(200).json({ success: true, message: `Appointment ${status}`, appointment });
+    res
+      .status(200)
+      .json({ success: true, message: `Appointment ${status}`, appointment });
   } catch (err) {
     next(err);
   }
@@ -167,19 +198,28 @@ router.put("/cancel/:appointmentId", authMiddleware, async (req, res, next) => {
 
     const appointment = await Appointment.findById(req.params.appointmentId);
     if (!appointment) {
-      return res.status(404).json({ success: false, message: "Appointment not found" });
+      return res
+        .status(404)
+        .json({ success: false, message: "Appointment not found" });
     }
 
     if (appointment.status !== "pending" && appointment.status !== "approved") {
-      return res.status(400).json({ success: false, message: "This appointment cannot be cancelled" });
+      return res.status(400).json({
+        success: false,
+        message: "This appointment cannot be cancelled",
+      });
     }
 
     const isPatient = appointment.userId.toString() === req.user.id;
     const doctor = await Doctor.findOne({ userId: req.user.id });
-    const isDoctor = doctor && appointment.doctorId.toString() === doctor._id.toString();
+    const isDoctor =
+      doctor && appointment.doctorId.toString() === doctor._id.toString();
 
     if (!isPatient && !isDoctor) {
-      return res.status(403).json({ success: false, message: "Not authorized to cancel this appointment" });
+      return res.status(403).json({
+        success: false,
+        message: "Not authorized to cancel this appointment",
+      });
     }
 
     appointment.status = "cancelled";
@@ -216,7 +256,9 @@ router.put("/cancel/:appointmentId", authMiddleware, async (req, res, next) => {
       });
     }
 
-    res.status(200).json({ success: true, message: "Appointment cancelled", appointment });
+    res
+      .status(200)
+      .json({ success: true, message: "Appointment cancelled", appointment });
   } catch (err) {
     next(err);
   }
@@ -225,7 +267,13 @@ router.put("/cancel/:appointmentId", authMiddleware, async (req, res, next) => {
 // Handle multer errors
 router.use((err, req, res, next) => {
   if (err instanceof multer.MulterError && err.code === "LIMIT_FILE_SIZE") {
-    return res.status(400).json({ success: false, message: `File too large. Max size is ${MAX_SIZE_MB}MB` });
+    return res.status(400).json({
+      success: false,
+      message: `File too large. Max size is ${MAX_SIZE_MB}MB`,
+    });
+  }
+  if (err && err.message === "Only JPG, PNG, and PDF files are allowed") {
+    return res.status(400).json({ success: false, message: err.message });
   }
   next(err);
 });

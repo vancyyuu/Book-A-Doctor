@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import axiosInstance from "../../utils/axiosInstance";
+import { getUploadUrl } from "../../utils/axiosInstance";
 
 const ITEMS_PER_PAGE = 8;
 
@@ -128,12 +129,12 @@ function MyAppointments() {
               </tr>
             </thead>
             <tbody>
-              {appointments.map((a, i) => (
+              {paginated.map((a, i) => (
                 <tr
                   key={a._id}
                   onClick={() => openModal(a)}
                   className={`cursor-pointer hover:bg-green-50 dark:hover:bg-green-900/20 transition-colors ${
-                    i !== appointments.length - 1
+                    i !== paginated.length - 1
                       ? "border-b border-green-100 dark:border-green-900"
                       : ""
                   }`}
@@ -249,7 +250,7 @@ function MyAppointments() {
                 </span>
                 {selected.document ? (
                   <a
-                    href={`http://localhost:8080/uploads/${selected.document}`}
+                    href={getUploadUrl(selected.document)}
                     target="_blank"
                     rel="noreferrer"
                     className="text-green-600 dark:text-green-400 hover:underline"
