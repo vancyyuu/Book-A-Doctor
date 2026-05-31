@@ -1,0 +1,18 @@
+@import "tailwindcss";
+@source "../src";
+
+@variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+:root {
+  --primary: #16a34a;
+  --sidebar: #0f4c2a;
+}
+
+[data-theme="dark"] {
+  --primary: #22c55e;
+  --sidebar: #040f07;
+}
+
+body {
+  @apply bg-green-50 text-slate-900 min-h-screen;
+}
